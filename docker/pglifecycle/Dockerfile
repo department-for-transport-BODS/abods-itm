@@ -2,13 +2,13 @@
 ### INTERMEDIATE PREPARATION STAGE ###
 ######################################
 
-FROM amazonlinux:2 AS builder
+FROM amazonlinux:2023 AS builder
 
 WORKDIR /home/build
 
-# Prepare ClamAV build environment
-RUN yum update -y && \
-yum install -y gcc glibc-devel gzip libicu-devel make openssl-devel readline-devel tar wget
+# Prepare PostgreSQL build environment
+RUN dnf update -y && \
+    dnf install -y gcc glibc-devel gzip libicu-devel make openssl-devel readline-devel tar wget
 
 ENV POSTGRESQL_VERSION=16.1
 
@@ -31,10 +31,10 @@ RUN mkdir -p bin lib && \
 ### APPLICATION RUNTIME ENVIRONMENT ###
 #######################################
 
-FROM public.ecr.aws/lambda/python:3.11
+FROM public.ecr.aws/lambda/python:3.14
 
-RUN yum update -y && \
-yum install -y aws-cli ca-certificates curl gzip tar yum-utils
+RUN microdnf update -y && \
+    microdnf install -y awscli-2 ca-certificates curl-minimal gzip tar
 
 # The Liquibase RPM repo currently serves unsigned packages (fails yum gpgcheck),
 # so install the release tarball and verify its pinned checksum instead.
@@ -47,8 +47,8 @@ RUN curl -fsSL -o /tmp/liquibase.tar.gz "https://github.com/liquibase/liquibase/
     ln -s /opt/liquibase/liquibase /usr/local/bin/liquibase && \
     rm -f /tmp/liquibase.tar.gz
 
-RUN yum install -y java-17-amazon-corretto-headless && \
-    yum clean all
+RUN microdnf install -y java-17-amazon-corretto-headless && \
+    microdnf clean all
 
 ENV JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
 ENV JAVA_OPTS="-Xmx2g"
@@ -67,7 +67,7 @@ COPY files/src/requirements.txt ${LAMBDA_TASK_ROOT}/requirements.txt
 
 RUN pip3 install --no-cache --upgrade pip setuptools && \
     pip3 install -Ur /${LAMBDA_TASK_ROOT}/requirements.txt && \
-    pip3 install --platform manylinux2014_x86_64 --target=package --implementation cp --python-version 3.11 --only-binary=:all: --upgrade "psycopg[binary]" -t .
+    pip3 install --platform manylinux2014_x86_64 --target=package --implementation cp --python-version 3.14 --only-binary=:all: --upgrade "psycopg[binary]" -t .
 
 CMD ["app.lambda_handler"]
 
