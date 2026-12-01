@@ -49,7 +49,7 @@ jobs:
           echo """ \
             Executing Docker build and push job using parameters:
               (Service Name) - $SVC_NAME
-              (Image Tag) - $SVC_TAG 
+              (Image Tag) - $SVC_TAG
           """
           echo "tag=$SVC_TAG" >> "$GITHUB_OUTPUT"
 

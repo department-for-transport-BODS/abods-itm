@@ -8,7 +8,7 @@ It handles backend processing of **timetable** and **real-time AVL** data from B
 ## 🚀 Tech Stack
 
 - **Database:** Liquibase
-- **Development:** Python 3.13+
+- **Development:** Python 3.14+
 - **Infrastructure:** AWS SAM
 - **CI/CD:** GitHub Actions
 

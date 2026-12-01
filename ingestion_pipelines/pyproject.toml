@@ -21,7 +21,11 @@ lint.ignore = [
     "PTH123",
     "DTZ005",
     "PLR0913",
-    "RUF100"
+    "RUF100",
+    "TC001",
+    "TC002",
+    "TC003",
+    "UP043"
 ]
 lint.fixable = [
     "A",
@@ -69,7 +73,7 @@ lint.fixable = [
     "YTT",
 ]
 lint.unfixable = ["B", "F841"]
-target-version = "py311"
+target-version = "py314"
 exclude = [".aws-sam"]
 lint.extend-select = ["I", "B"]
 

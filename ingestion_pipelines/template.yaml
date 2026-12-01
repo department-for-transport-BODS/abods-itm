@@ -7,7 +7,7 @@ Globals:
   Function:
     Architectures:
       - x86_64
-    Runtime: python3.13
+    Runtime: python3.14
     Timeout: 60
     MemorySize: 2048
 
@@ -602,9 +602,9 @@ Resources:
       LayerName: !Sub '${ProjectName}-${Environment}-ingestion-layer'
       ContentUri: ./ingestion_layer
       CompatibleRuntimes:
-        - python3.13
+        - python3.14
     Metadata:
-      BuildMethod: python3.13
+      BuildMethod: python3.14
 
   SnsSubscriptionFunction:
     Type: AWS::Serverless::Function
