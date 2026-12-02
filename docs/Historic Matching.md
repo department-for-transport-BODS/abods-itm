@@ -21,7 +21,8 @@ Historic matching allows re-processing and matching of vehicle location data aga
 1. Navigate to the workflow: [docker-build-push.yml](https://github.com/department-for-transport-BODS/abods-itm/actions/workflows/docker-build-push.yml)
 2. Select the appropriate branch (`sandbox` if the code has been merged)
 3. Set the image tag to `latest` (this is **required** for the new image to be used)
-4. Run the workflow
+4. Select **Also push the image to production ECR** only when a production update is intended
+5. Run the workflow. It always pushes to sandbox and dev ECR; production is opt-in.
 
 ![historic_matching_build.png](historic_matching_build.png)
 

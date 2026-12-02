@@ -16,6 +16,11 @@ on:
         description: Custom tag to apply to images. If 'blank', use git commit sha
         type: string
         default: ""
+      pushProduction:
+        description: Also push the image to production ECR
+        type: boolean
+        required: true
+        default: false
 
 permissions: read-all
 
@@ -64,10 +69,7 @@ jobs:
 
     strategy:
       matrix:
-        environment:
-          - sandbox
-          - dev
-          - prod
+        environment: ${{ fromJSON(inputs.pushProduction && '["sandbox", "dev", "prod"]' || '["sandbox", "dev"]') }}
 
     steps:
       - name: checkout
