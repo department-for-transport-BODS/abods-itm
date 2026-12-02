@@ -2,13 +2,13 @@
 ### INTERMEDIATE PREPARATION STAGE ###
 ######################################
 
-FROM amazonlinux:2 AS builder
+FROM amazonlinux:2023 AS builder
 
 WORKDIR /home/build
 
-# Prepare ClamAV build environment
-RUN yum update -y && \
-yum install -y gcc glibc-devel gzip libicu-devel make openssl-devel readline-devel tar wget
+# Prepare PostgreSQL build environment
+RUN dnf update -y && \
+    dnf install -y gcc glibc-devel gzip libicu-devel make openssl-devel readline-devel tar wget
 
 ENV POSTGRESQL_VERSION=16.1
 
@@ -31,17 +31,24 @@ RUN mkdir -p bin lib && \
 ### APPLICATION RUNTIME ENVIRONMENT ###
 #######################################
 
-FROM public.ecr.aws/lambda/python:3.11
+FROM public.ecr.aws/lambda/python:3.14
 
-RUN yum update -y && \
-yum install -y aws-cli ca-certificates gzip yum-utils
+RUN microdnf update -y && \
+    microdnf install -y awscli-2 ca-certificates curl-minimal gzip tar
 
-RUN rpm --import https://repo.liquibase.com/liquibase.asc && \
-    yum-config-manager --add-repo https://repo.liquibase.com/repo-liquibase-com.repo && \
-    yum update -y && yum install -y liquibase-4.27.0-1
+# The Liquibase RPM repo currently serves unsigned packages (fails yum gpgcheck),
+# so install the release tarball and verify its pinned checksum instead.
+ENV LIQUIBASE_VERSION=4.27.0
+ENV LIQUIBASE_SHA256=50d89e1fc10249bf198f1a8ff2d81fd0b68e6ca0805db28a94d38649784d82f0
+RUN curl -fsSL -o /tmp/liquibase.tar.gz "https://github.com/liquibase/liquibase/releases/download/v${LIQUIBASE_VERSION}/liquibase-${LIQUIBASE_VERSION}.tar.gz" && \
+    echo "${LIQUIBASE_SHA256}  /tmp/liquibase.tar.gz" | sha256sum -c - && \
+    mkdir -p /opt/liquibase && \
+    tar -xzf /tmp/liquibase.tar.gz -C /opt/liquibase && \
+    ln -s /opt/liquibase/liquibase /usr/local/bin/liquibase && \
+    rm -f /tmp/liquibase.tar.gz
 
-RUN yum install -y java-17-amazon-corretto-headless && \
-    yum clean all
+RUN microdnf install -y java-17-amazon-corretto-headless && \
+    microdnf clean all
 
 ENV JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
 ENV JAVA_OPTS="-Xmx2g"
@@ -60,7 +67,7 @@ COPY files/src/requirements.txt ${LAMBDA_TASK_ROOT}/requirements.txt
 
 RUN pip3 install --no-cache --upgrade pip setuptools && \
     pip3 install -Ur /${LAMBDA_TASK_ROOT}/requirements.txt && \
-    pip3 install --platform manylinux2014_x86_64 --target=package --implementation cp --python-version 3.11 --only-binary=:all: --upgrade "psycopg[binary]" -t .
+    pip3 install --platform manylinux2014_x86_64 --target=package --implementation cp --python-version 3.14 --only-binary=:all: --upgrade "psycopg[binary]" -t .
 
 CMD ["app.lambda_handler"]
 

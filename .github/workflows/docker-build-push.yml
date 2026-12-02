@@ -49,7 +49,7 @@ jobs:
           echo """ \
             Executing Docker build and push job using parameters:
               (Service Name) - $SVC_NAME
-              (Image Tag) - $SVC_TAG 
+              (Image Tag) - $SVC_TAG
           """
           echo "tag=$SVC_TAG" >> "$GITHUB_OUTPUT"
 
@@ -94,8 +94,17 @@ jobs:
           ECR_REPOSITORY: ${{ env.SVC_NAME }}
           IMAGE_TAG: ${{ needs.validation.outputs.tag }}
         run: |
+          set -o pipefail
           type ./pre-build.sh && ./pre-build.sh
-          docker build -t "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" .
+          if [ "$SVC_NAME" = "pglifecycle" ]; then
+            docker build --platform linux/amd64 --provenance=false --sbom=false -t "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" .
+          else
+            docker build -t "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" .
+          fi
           docker push "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
+          if [ "$SVC_NAME" = "pglifecycle" ]; then
+            docker buildx imagetools inspect --raw "$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG" |
+              jq -e '.mediaType == "application/vnd.oci.image.manifest.v1+json" or .mediaType == "application/vnd.docker.distribution.manifest.v2+json"'
+          fi
           echo "[INFO] Image $IMAGE_TAG is pushed to $ECR_REGISTRY/$ECR_REPOSITORY"
         working-directory: docker/${{ env.SVC_NAME }}
